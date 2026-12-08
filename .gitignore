@@ -1,1 +1,11 @@
 /setup_test
+# Build & simulation artifacts
+build/
+obj_dir/
+*.vcd
+*.fst
+*.log
+
+# Editor / OS clutter
+*.swp
+.DS_Store

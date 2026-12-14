@@ -8,6 +8,14 @@ WAVE_DIR     := $(TB_DIR)/waves
 WAVE_OUT_DIR := $(BUILD_DIR)/waves
 
 TB           ?= tb_top
+ifneq ($(filter all compile sim wave,$(firstword $(MAKECMDGOALS))),)
+  TB_ARG := $(word 2,$(MAKECMDGOALS))
+  ifneq ($(TB_ARG),)
+    TB := $(notdir $(basename $(TB_ARG)))
+    $(eval $(TB_ARG):;@:)
+  endif
+endif
+
 TB_SRC       := $(TB_DIR)/$(TB).sv
 
 OBJ_DIR      := $(BUILD_DIR)/$(TB)/obj_dir
@@ -35,10 +43,14 @@ compile:
 
 sim: compile
 	mkdir -p $(WAVE_OUT_DIR)
-	./$(SIM_BIN) $(SIM_ARGS)
+	cd $(WAVE_OUT_DIR) && $(CURDIR)/$(SIM_BIN) $(SIM_ARGS) +WAVE=$(CURDIR)/$(WAVE_OUT)
+	@$(MAKE) --no-print-directory wave TB=$(TB)
 
 wave:
-	$(MAKE) sim TB=$(TB) SIM_ARGS="$(SIM_ARGS) +WAVE=$(WAVE_OUT)"
+	@if [ ! -f "$(WAVE_OUT)" ]; then \
+		echo "Error: $(WAVE_OUT) not found. Run 'make sim $(TB)' first or check your testbench \$$dumpfile."; \
+		exit 1; \
+	fi
 	@if [ -f "$(GTKW_CFG)" ]; then \
 		$(GTKWAVE) "$(WAVE_OUT)" "$(GTKW_CFG)" >/dev/null 2>&1 & \
 	else \

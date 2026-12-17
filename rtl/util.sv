@@ -5,14 +5,18 @@
 module partial_mult #(
 /* verilator lint_on DECLFILENAME */
 /* verilator lint_on MULTITOP */
-    parameter int unsigned WIDTH = 8
+    parameter int unsigned WIDTH = 4
 )
 (
     input  logic [WIDTH-1:0] a,
-    input  logic             b,
-    output logic [WIDTH-1:0] out
+    input  logic [WIDTH-1:0] b,
+    output logic [WIDTH*WIDTH-1:0] out
 );
-    assign out = (b)? a : '0;
+    always_comb begin
+        for (int i = 0; i < WIDTH; i++) begin
+            out[i*WIDTH +: WIDTH] = a & {WIDTH{b[i]}};
+        end
+    end
 endmodule
 
 

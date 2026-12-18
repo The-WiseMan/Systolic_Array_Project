@@ -38,9 +38,9 @@ module tb_util;
     // -------------------------------------------------------------------------
     // DUT 3: partial_mult signals & instantiation
     // -------------------------------------------------------------------------
-    logic [WIDTH-1:0] pm_a;
-    logic             pm_b;
-    logic [WIDTH-1:0] pm_out;
+    logic [WIDTH-1:0]       pm_a;
+    logic [WIDTH-1:0]       pm_b;
+    logic [WIDTH*WIDTH-1:0] pm_out;
 
     partial_mult #(
         .WIDTH (WIDTH)
@@ -90,12 +90,17 @@ module tb_util;
             end
     endtask
 
-    task automatic check_partial_mult(input logic [WIDTH-1:0] a, input logic b);
-        logic [WIDTH-1:0] expected;
+    task automatic check_partial_mult(input logic [WIDTH-1:0] a, input logic [WIDTH-1:0] b);
+        logic [WIDTH*WIDTH-1:0] expected;
         pm_a = a;
         pm_b = b;
         #1ns;
-        expected = b ? a : '0;
+
+        expected = '0;
+        for (int i = 0; i < WIDTH; i++) begin
+            expected[i*WIDTH +: WIDTH] = b[i] ? a : '0;
+        end
+        
         assert (pm_out === expected)
             else begin
                 $error("[partial_mult] a=0x%0h b=%b | got=0x%0h, exp=0x%0h",
@@ -112,7 +117,7 @@ module tb_util;
         {ha_a, ha_b}         = '0;
         {fa_a, fa_b, fa_cin} = '0;
         pm_a                 = '0;
-        pm_b                 = 1'b0;
+        pm_b                 = '0;
         #5ns;
 
         // 1. Exhaustive test for half_adder (all 4 combinations)
@@ -126,13 +131,18 @@ module tb_util;
         end
 
         // 3. Directed corner cases + randomized tests for partial_mult
-        check_partial_mult('0, 1'b0);
-        check_partial_mult('0, 1'b1);
-        check_partial_mult('1, 1'b0); // '1 fills all WIDTH bits with 1s
-        check_partial_mult('1, 1'b1);
+        check_partial_mult('0, '0);
+        check_partial_mult('0, '1);
+        check_partial_mult('1, '0); // '1 fills all WIDTH bits with 1s
+        check_partial_mult('1, '1);
+
+        // Walking-1s on b to verify each partial-product slice independently
+        for (int i = 0; i < WIDTH; i++) begin
+            check_partial_mult('1, WIDTH'(1) << i);
+        end
 
         repeat (20) begin
-            check_partial_mult(WIDTH'($urandom()), 1'($urandom_range(0, 1)));
+            check_partial_mult(WIDTH'($urandom()), WIDTH'($urandom()));
         end
 
         // Final Summary

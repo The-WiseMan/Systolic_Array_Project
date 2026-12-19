@@ -1,4 +1,7 @@
-//This testbench tests half adder, full adder and partial multiplier.
+/* This testbench tests half adder, full adder and partial multiplier.
+ * The partial multiplier is parameterized with WIDTH and takes 2 inputs of defined width 
+ * and output a vector of width WIDTH*WIDTH where each partial product is concatinated together
+ * with LSB being partial product with b[0] */
 
 `timescale 1ns/1ps
 

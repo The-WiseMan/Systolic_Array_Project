@@ -1,5 +1,6 @@
 VERILATOR    ?= verilator
 GTKWAVE      ?= gtkwave
+YOSYS        ?= yosys
 
 RTL_FLIST    := flists/rtl.f
 TB_DIR       := tb
@@ -16,6 +17,14 @@ ifneq ($(filter all compile sim wave,$(firstword $(MAKECMDGOALS))),)
   endif
 endif
 
+SYNTH_FILE   :=
+ifeq ($(firstword $(MAKECMDGOALS)),synth)
+  SYNTH_FILE := $(word 2,$(MAKECMDGOALS))
+  ifneq ($(SYNTH_FILE),)
+    $(eval $(SYNTH_FILE):;@:)
+  endif
+endif
+
 TB_SRC       := $(TB_DIR)/$(TB).sv
 
 OBJ_DIR      := $(BUILD_DIR)/$(TB)/obj_dir
@@ -26,7 +35,7 @@ GTKW_CFG     := $(WAVE_DIR)/$(TB).gtkw
 VFLAGS       := --binary --trace -j 0 -Wall --top-module $(TB) -Mdir $(OBJ_DIR)
 SIM_ARGS     ?=
 
-.PHONY: all lint compile sim wave clean
+.PHONY: all lint compile sim wave synth clean
 
 all: sim
 
@@ -56,6 +65,17 @@ wave:
 	else \
 		$(GTKWAVE) "$(WAVE_OUT)" >/dev/null 2>&1 & \
 	fi
+
+synth:
+	@if [ -z "$(SYNTH_FILE)" ]; then \
+		echo "Usage: make synth <file.ys>"; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(SYNTH_FILE)" ]; then \
+		echo "Error: $(SYNTH_FILE) not found."; \
+		exit 1; \
+	fi
+	$(YOSYS) "$(SYNTH_FILE)"
 
 clean:
 	rm -rf $(BUILD_DIR)
